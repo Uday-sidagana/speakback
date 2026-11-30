@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101110"><title>Speakback — listen to your coding agent</title>
+  <link rel="stylesheet" href="/vendor/xterm.css"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="pair" class="pair hidden"><form id="pair-form"><div class="brand-mark">S</div><p class="eyebrow">LOCAL TERMINAL · SPEKO VOICE</p><h1>Listen to your<br>coding agent.</h1><p class="muted">Enter the pairing code from the terminal running Speakback.</p><input id="pair-code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit pairing code" maxlength="6" required><button class="primary">Connect this device <span>↗</span></button><p id="pair-error" class="error"></p></form></div>
+  <div id="app" class="shell hidden">
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark">S</span><span>Speakback</span><span class="beta">LOCAL</span></div>
+      <div class="rail-section"><span class="eyebrow">YOUR WORKSPACE</span><button class="new-session" id="new-session">＋ <span>New session</span></button><div class="session-list" id="session-list"></div></div>
+      <div class="rail-bottom"><div class="connection"><span class="dot"></span><span>Paired to this device</span></div><div class="speko-status" id="speko-status">Checking Speko…</div></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">S</span> Speakback</div><div class="session-title"><span class="live-dot"></span><span id="active-title">No active session</span></div><div class="top-actions"><button class="quiet" id="dictate" title="Dictate a command">◉ <span>Voice input</span></button><button class="quiet" id="stop-agent" title="Stop session">■ <span>Stop</span></button></div></header>
+      <section class="workspace">
+        <div class="terminal-column"><div class="terminal-toolbar"><div class="terminal-label"><span class="terminal-icon">⌘</span> TERMINAL <span class="terminal-pill" id="cli-pill">READY</span></div><button class="quiet small" id="clear-terminal">Clear</button></div><div id="terminal"></div><div class="terminal-input"><span class="prompt-mark">›</span><input id="command-input" autocomplete="off" placeholder="Type a follow-up for your agent…"><button id="send-command" aria-label="Send command">↑</button></div><div id="dictation-confirm" class="dictation hidden"></div></div>
+        <aside class="listen-panel"><div class="listen-heading"><div><p class="eyebrow">SPEKO AUDIO</p><h2>Stay in the flow.</h2><p class="muted">Hear the latest from your agent without leaving your work.</p></div><div class="sound-mark">♫</div></div><div class="mode-picker"><button class="mode active" data-mode="summary"><span>✦</span><b>Quick brief</b><small>AI summary</small></button><button class="mode" data-mode="full"><span>≋</span><b>Read it all</b><small>Raw output</small></button></div><button class="listen-button" id="listen"><span class="listen-icon">▶</span><span><b>Listen to latest</b><small>Powered by Speko</small></span><kbd>⌘ ↵</kbd></button><div class="now-playing hidden" id="now-playing"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><b>Speaking your update</b><small>Speko voice · tap to stop</small></div><button id="pause-audio">Ⅱ</button></div><div class="last-heard"><div class="eyebrow">LATEST TERMINAL UPDATE</div><p id="latest-preview">Start a Codex or Claude Code session to see updates here.</p><span class="last-time" id="update-time"></span></div><div class="mobile-tip"><span>↗</span><span>Want to listen from your phone? Open this page on a trusted device on the same network.</span></div><div class="privacy-note"><span>◈</span> Your coding session stays on this machine.</div></aside>
+      </section>
+      <div class="toast" id="toast"></div>
+      <div class="start-overlay" id="start-overlay"><div class="start-card"><div class="start-orbit"><span>♫</span></div><p class="eyebrow">THE HANDS-FREE CODING SIDEKICK</p><h1>Your coding agent,<br><em>in your ears.</em></h1><p>Launch Codex or Claude Code in a real terminal. Speakback gives your agent a voice and keeps the whole session in sync.</p><div class="agent-picker"><button class="agent-choice" data-cli="codex"><span class="agent-logo codex">✳</span><span><b>Open Codex</b><small>Runs on this machine</small></span><span class="choice-arrow">→</span></button><button class="agent-choice" data-cli="claude"><span class="agent-logo claude">◈</span><span><b>Open Claude Code</b><small>Runs on this machine</small></span><span class="choice-arrow">→</span></button></div><span class="local-note"><span class="dot"></span> Local-first. Your code never leaves your computer.</span></div></div>
+    </main>
+  </div>
+  <script src="/vendor/xterm.js"></script><script src="/vendor/xterm-fit.js"></script><script src="/app.js"></script>
+</body></html>
