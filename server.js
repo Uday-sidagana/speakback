@@ -74,6 +74,31 @@ app.post('/api/listen', async (req, res) => {
   } catch (err) { res.status(502).json({ error: `Could not reach Speko: ${err.message}` }); }
 });
 
+app.post('/api/transcribe', express.raw({ type: ['audio/wav', 'audio/mpeg', 'application/octet-stream'], limit: '12mb' }), async (req, res) => {
+  if (req.get('x-pair-code') !== pairCode) return res.status(401).json({ error: 'Pair this device before using Speko voice.' });
+  if (!apiKey) return res.status(503).json({ error: 'Add SPEKO_API_KEY to .env to enable Speko speech recognition.' });
+  if (!req.body?.length) return res.status(400).json({ error: 'No voice recording was received.' });
+  try {
+    const response = await fetch('https://api.speko.dev/v1/transcribe', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': req.get('content-type') || 'audio/wav', 'X-Speko-Intent': JSON.stringify({ language: 'en-US', optimizeFor: 'latency' }), 'X-Speko-Stt-Options': JSON.stringify({ workload: 'conversation' }) },
+      body: req.body
+    });
+    const stream = await response.text();
+    if (!response.ok) return res.status(response.status).json({ error: `Speko transcription failed (${response.status}). Check your API key and credits.` });
+    let transcript = '', finalText = '';
+    for (const event of stream.split(/\r?\n\r?\n/)) {
+      const eventName = event.match(/^event:\s*(.+)$/m)?.[1]?.trim();
+      const data = event.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trim()).join('\n');
+      if (!data || data === '[DONE]') continue;
+      try { const frame = JSON.parse(data); if (eventName === 'transcript') transcript += frame.text || ''; if (eventName === 'done') finalText = frame.text || ''; if (eventName === 'error') throw new Error(frame.error || 'Transcription failed.'); } catch (err) { if (err instanceof SyntaxError) continue; throw err; }
+    }
+    const text = (finalText || transcript).trim();
+    if (!text) return res.status(422).json({ error: 'Speko did not detect any speech. Try again closer to your microphone.' });
+    res.json({ text });
+  } catch (err) { res.status(502).json({ error: `Could not transcribe with Speko: ${err.message}` }); }
+});
+
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const ip = req.socket.remoteAddress || 'unknown';

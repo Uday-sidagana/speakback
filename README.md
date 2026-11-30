@@ -9,7 +9,7 @@ The demo is built around an everyday pain: a developer kicks off a long coding-a
 - Launch Codex CLI or Claude Code CLI in a local pseudo-terminal.
 - See and control the same live terminal from the browser.
 - Hear a concise AI-generated update or read the latest terminal output aloud with Speko.
-- Dictate a follow-up using browser speech recognition; review the transcript and confirm before it reaches the agent.
+- Dictate a follow-up through Speko speech recognition; review the transcript and confirm before it reaches the agent.
 - Keep the coding process and source code on the machine running Speakback.
 - Pair each browser with a short code printed by the local server.
 
@@ -49,7 +49,7 @@ The terminal is a normal local CLI process, not a remote shell hosted by Speakba
 
 - This version starts sessions from Speakback. It does not attach to an already-running Warp tab; a PTY must be created by the bridge to safely stream and control it.
 - Sessions live in memory and end when the local server stops.
-- Phone dictation uses the browser's Web Speech API and depends on browser support. Text entry always works.
+- Voice dictation needs microphone permission and browser audio recording support. Text entry always works.
 - For a public mobile demo, use a protected private tunnel; open LAN pairing is intended only for a trusted network.
 
 ## Product direction
