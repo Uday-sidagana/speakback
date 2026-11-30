@@ -27,6 +27,17 @@ function broadcast(data) {
   for (const ws of clients) if (ws.readyState === 1) ws.send(payload);
 }
 
+function authorized(req, res) {
+  const supplied = req.get('x-pair-code') || '';
+  if (supplied.length === pairCode.length && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(pairCode))) return true;
+  const ip = req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const recent = (attempts.get(ip) || []).filter(t => now - t < 60000);
+  recent.push(now); attempts.set(ip, recent);
+  res.status(recent.length > 12 ? 429 : 401).json({ error: recent.length > 12 ? 'Too many pairing attempts. Wait a minute and try again.' : 'Pair this device before using Speko voice.' });
+  return false;
+}
+
 app.get('/api/status', (_req, res) => res.json({ spekoReady: Boolean(apiKey), sessions: [...sessions.values()].map(({ id, label, cli, alive }) => ({ id, label, cli, alive })) }));
 function readSSE(buffer) {
   let text = '';
@@ -43,7 +54,7 @@ function readSSE(buffer) {
 }
 
 app.post('/api/listen', async (req, res) => {
-  if (req.get('x-pair-code') !== pairCode) return res.status(401).json({ error: 'Pair this device before using Speko voice.' });
+  if (!authorized(req, res)) return;
   if (!apiKey) return res.status(503).json({ error: 'Add SPEKO_API_KEY to .env to enable Speko voice.' });
   const { text, mode = 'summary' } = req.body || {};
   if (typeof text !== 'string' || !text.trim()) return res.status(400).json({ error: 'There is no terminal output to read yet.' });
@@ -75,7 +86,7 @@ app.post('/api/listen', async (req, res) => {
 });
 
 app.post('/api/transcribe', express.raw({ type: ['audio/wav', 'audio/mpeg', 'application/octet-stream'], limit: '12mb' }), async (req, res) => {
-  if (req.get('x-pair-code') !== pairCode) return res.status(401).json({ error: 'Pair this device before using Speko voice.' });
+  if (!authorized(req, res)) return;
   if (!apiKey) return res.status(503).json({ error: 'Add SPEKO_API_KEY to .env to enable Speko speech recognition.' });
   if (!req.body?.length) return res.status(400).json({ error: 'No voice recording was received.' });
   try {
@@ -145,3 +156,11 @@ server.on('listening', () => {
   console.log(`  Speko voice: ${apiKey ? 'enabled' : 'disabled (set SPEKO_API_KEY in .env)'}`);
   console.log('  Keep this server on a trusted device/network: terminal sessions have the permissions of your user account.\n');
 });
+
+function shutdown() {
+  for (const session of sessions.values()) if (session.alive) session.proc.kill();
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
