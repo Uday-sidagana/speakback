@@ -131,29 +131,31 @@ wss.on('connection', ws => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     if (msg.type === 'start') {
-      const isTmux = msg.cli === 'tmux';
-      const cli = isTmux ? 'tmux' : msg.cli === 'claude' ? 'claude' : 'codex';
-      const tmuxName = String(msg.tmuxName || 'speakback');
-      if (isTmux && !/^[A-Za-z0-9_-]{1,64}$/.test(tmuxName)) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Use a tmux session name with letters, numbers, underscores, or hyphens.' }));
+      const isSharedScreen = msg.cli === 'screen';
+      const cli = isSharedScreen ? 'screen' : msg.cli === 'claude' ? 'claude' : 'codex';
+      const screenName = String(msg.screenName || 'speakback');
+      if (isSharedScreen && !/^[A-Za-z0-9_-]{1,64}$/.test(screenName)) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Use a screen session name with letters, numbers, underscores, or hyphens.' }));
         return;
       }
-      if (isTmux) {
-        const found = spawnSync('tmux', ['has-session', '-t', tmuxName], { encoding: 'utf8' });
+      if (isSharedScreen) {
+        const found = spawnSync('screen', ['-ls'], { encoding: 'utf8' });
         if (found.error) {
-          ws.send(JSON.stringify({ type: 'error', message: 'tmux is not installed or could not be started. On macOS, install it with: brew install tmux' }));
+          ws.send(JSON.stringify({ type: 'error', message: 'Could not start the screen terminal multiplexer. Check that `screen` is installed.' }));
           return;
         }
-        if (found.status !== 0) {
-          ws.send(JSON.stringify({ type: 'error', message: `No tmux session named “${tmuxName}”. In your Warp terminal, run: tmux new -A -s ${tmuxName} — then start Codex or Claude Code inside it.` }));
+        const entries = `${found.stdout || ''}\n${found.stderr || ''}`.split(/\r?\n/);
+        const sessionExists = entries.some(line => new RegExp(`\\d+\\.${screenName}(?:\\s|$)`).test(line));
+        if (!sessionExists) {
+          ws.send(JSON.stringify({ type: 'error', message: `No screen session named “${screenName}”. In Warp, run: screen -S ${screenName} — then start Codex or Claude Code inside it.` }));
           return;
         }
       }
       const id = crypto.randomUUID();
       try {
-        const args = isTmux ? ['attach-session', '-t', tmuxName] : [];
-        const label = isTmux ? `Warp session · ${tmuxName}` : `${cli === 'codex' ? 'Codex' : 'Claude Code'} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        const { TMUX: _tmux, ...baseEnv } = process.env;
+        const args = isSharedScreen ? ['-x', screenName] : [];
+        const label = isSharedScreen ? `Warp session · ${screenName}` : `${cli === 'codex' ? 'Codex' : 'Claude Code'} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        const { TMUX: _tmux, STY: _screen, ...baseEnv } = process.env;
         const proc = pty.spawn(cli, args, { name: 'xterm-256color', cols: 100, rows: 28, cwd: os.homedir(), env: { ...baseEnv, TERM: 'xterm-256color' } });
         const session = { id, label, cli, proc, alive: true, buffer: '' };
         sessions.set(id, session);

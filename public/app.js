@@ -35,11 +35,11 @@ function selectSession(id,label,cli) {
   activeId=id; output=''; term.reset(); document.querySelector('#active-title').textContent=label; document.querySelector('#cli-pill').textContent=cli.toUpperCase(); document.querySelector('#start-overlay').classList.add('hidden');ws.send(JSON.stringify({type:'select',id}));
   document.querySelectorAll('.session-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
 }
-function start(cli,tmuxName='speakback'){if(!ws||ws.readyState!==1)return notify('Still connecting to the local terminal.');document.querySelector('#start-overlay').classList.add('hidden');ws.send(JSON.stringify({type:'start',cli,tmuxName}));}
+function start(cli,screenName='speakback'){if(!ws||ws.readyState!==1)return notify('Still connecting to the local terminal.');document.querySelector('#start-overlay').classList.add('hidden');ws.send(JSON.stringify({type:'start',cli,screenName}));}
 function updatePreview(){const plain=output.replace(/\u001b\[[0-?]*[ -/]*[@-~]/g,'').replace(/\r/g,'').trim();const lines=plain.split('\n').filter(x=>x.trim());document.querySelector('#latest-preview').textContent=lines.slice(-5).join(' ').slice(-480)||'Waiting for the next update…';document.querySelector('#update-time').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
 document.querySelector('#pair-form').addEventListener('submit',e=>{e.preventDefault();document.querySelector('#pair-error').textContent='';const code=document.querySelector('#pair-code').value;connect(code);});
 document.querySelectorAll('.agent-choice').forEach(b=>b.onclick=()=>start(b.dataset.cli));
-document.querySelector('#attach-tmux').onclick=()=>start('tmux',document.querySelector('#tmux-name').value.trim());
+document.querySelector('#attach-screen').onclick=()=>start('screen',document.querySelector('#screen-name').value.trim());
 document.querySelector('#new-session').onclick=()=>document.querySelector('#start-overlay').classList.remove('hidden');
 document.querySelector('#send-command').onclick=()=>{const input=document.querySelector('#command-input');if(!input.value.trim()||!activeId)return;ws.send(JSON.stringify({type:'input',id:activeId,data:input.value+'\r'}));input.value='';term.focus();};
 document.querySelector('#command-input').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#send-command').click();});

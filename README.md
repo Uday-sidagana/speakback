@@ -6,12 +6,12 @@
 
 ## The idea
 
-Coding agents can return long answers while you're away from the screen or focused on something else. Speakback keeps the coding agent running on your own computer and adds a browser interface for listening and continuing the conversation. To mirror a terminal you already use in Warp, run it inside a shared `tmux` session and attach Speakback to that same session.
+Coding agents can return long answers while you're away from the screen or focused on something else. Speakback keeps the coding agent running on your own computer and adds a browser interface for listening and continuing the conversation. To mirror a terminal you already use in Warp, run it inside a shared `screen` session and attach Speakback to that same session.
 
 ## What you can do
 
-- Launch a fresh Codex CLI or Claude Code CLI session from the browser, or attach the browser to a local `tmux` session open in Warp.
-- Watch and type into the same live terminal from Warp and the browser when both attach to `tmux`.
+- Launch a fresh Codex CLI or Claude Code CLI session from the browser, or attach the browser to a local `screen` session open in Warp.
+- Watch and type into the same live terminal from Warp and the browser when both attach to `screen`.
 - Ask Speko for a short spoken brief of recent output, or listen to the output read aloud.
 - Dictate a follow-up; Speko transcribes it, and you review and confirm it before it is sent to the agent.
 - Connect another browser on the same trusted Wi-Fi network and continue the live session there.
@@ -20,7 +20,7 @@ The command-line agent, tools, and files run on the computer hosting Speakback. 
 
 ## Run it locally
 
-You need Node.js 20 or newer, at least one of Codex CLI or Claude Code CLI installed and signed in, and a Speko API key from [platform.speko.ai](https://platform.speko.ai). Voice features use Speko credits. To mirror an existing local terminal, install `tmux` as well (for example, `brew install tmux` on macOS).
+You need Node.js 20 or newer, at least one of Codex CLI or Claude Code CLI installed and signed in, and a Speko API key from [platform.speko.ai](https://platform.speko.ai). Voice features use Speko credits. For shared local-terminal mode, Speakback uses GNU Screen (`screen`), which is included with this macOS setup.
 
 ```bash
 git clone https://github.com/Uday-sidagana/speakback.git
@@ -56,20 +56,20 @@ Open **http://127.0.0.1:4173** and enter the pairing code printed in the termina
 
 ## Mirror your Warp terminal
 
-The browser cannot capture an arbitrary terminal process that is already running in Warp. `tmux` provides a shared terminal session that both Warp and Speakback can attach to.
+The browser cannot capture an arbitrary terminal process that is already running in Warp. GNU Screen provides a shared terminal session that both Warp and Speakback can attach to.
 
 1. In a Warp tab, start a named `tmux` session:
 
    ```bash
-   tmux new -A -s speakback
+   screen -S speakback
    ```
 
 2. Start Codex or Claude Code inside that terminal. This is your local interactive session.
 3. In Speakback, choose **Sync Warp session** and keep the name `speakback` (or enter the name you used).
 
-Input and output are now shared between Warp and the browser. If your agent is already running outside tmux, start it again inside tmux to mirror it. Speakback cannot attach to that existing Warp pane retroactively.
+Input and output are now shared between Warp and the browser. If your agent is already running outside Screen, start it again inside Screen to mirror it. Speakback cannot attach to that existing Warp pane retroactively.
 
-When Speakback restarts, a tmux session can remain alive on the computer and be attached again by name. Sessions launched directly by the Speakback buttons are separate local PTYs and do not persist after the server stops.
+When Speakback restarts, a Screen session can remain alive on the computer and be attached again by name. Sessions launched directly by the Speakback buttons are separate local PTYs and do not persist after the server stops.
 
 ## Try a quick demo
 
@@ -96,7 +96,7 @@ Browser on this computer or trusted LAN
   ├─ WebSocket: terminal output, keystrokes, and resize
   ▼
 Speakback local bridge (Node.js + node-pty)
-  ├─ launches Codex / Claude Code in a local PTY, or attaches to a tmux session
+  ├─ launches Codex / Claude Code in a local PTY, or attaches to a Screen session
   └─ sends voice requests to Speko over HTTPS
        ├─ Quick brief: /complete → /synthesize
        ├─ Read it all: /synthesize
@@ -107,8 +107,8 @@ The Speko key is read by the local server and never sent to browser code. When y
 
 ## Current boundaries
 
-- Speakback cannot capture an arbitrary Warp tab. Use tmux and start the agent inside that shared session to mirror it.
-- Directly launched PTY sessions end when Speakback stops. A separate tmux session may stay alive and can be reattached.
+- Speakback cannot capture an arbitrary Warp tab. Start the agent inside a Screen session to mirror it.
+- Directly launched PTY sessions end when Speakback stops. A separate Screen session may stay alive and can be reattached.
 - Browser-based phone access works on the same trusted Wi-Fi. Secure access over the public internet is not implemented.
 - The voice flow depends on a working Speko API key, available credits, browser microphone permission, and browser audio support.
 
