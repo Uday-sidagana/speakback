@@ -54,6 +54,26 @@ function readSSE(buffer) {
   return text;
 }
 
+function pcm16MonoToWav(pcm, sampleRate) {
+  const data = pcm.length % 2 === 0 ? pcm : pcm.subarray(0, pcm.length - 1);
+  const wav = Buffer.allocUnsafe(44 + data.length);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + data.length, 4);
+  wav.write('WAVE', 8);
+  wav.write('fmt ', 12);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(data.length, 40);
+  data.copy(wav, 44);
+  return wav;
+}
+
 app.post('/api/listen', async (req, res) => {
   if (!authorized(req, res)) return;
   if (!apiKey) return res.status(503).json({ error: 'Add SPEKO_API_KEY to .env to enable Speko voice.' });
@@ -79,10 +99,24 @@ app.post('/api/listen', async (req, res) => {
       body: JSON.stringify({ text: speech.slice(0, 4800), intent: { language: 'en-US', optimizeFor: 'latency' }, workload: 'narration' })
     });
     if (!response.ok) return res.status(response.status).json({ error: `Speko synthesis failed (${response.status}). Check your API key and credits.` });
-    res.setHeader('Content-Type', response.headers.get('content-type') || 'audio/mpeg');
+    const contentType = response.headers.get('content-type') || 'application/octet-stream';
+    const spekoFormat = response.headers.get('x-speko-audio-format') || '';
+    const audioFormat = `${spekoFormat} ${contentType}`.trim();
+    let audioBytes = Buffer.from(await response.arrayBuffer());
+    if (/pcm/i.test(audioFormat) && !/wav/i.test(audioFormat)) {
+      const sampleRate = Number(audioFormat.match(/rate\s*=\s*(\d+)/i)?.[1]);
+      if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 192000) {
+        return res.status(502).json({ error: `Speko returned raw PCM without a usable sample rate (${audioFormat}).` });
+      }
+      audioBytes = pcm16MonoToWav(audioBytes, sampleRate);
+      res.setHeader('Content-Type', 'audio/wav');
+    } else {
+      const hintedType = spekoFormat.toLowerCase().startsWith('audio/') ? spekoFormat : /wav/i.test(spekoFormat) ? 'audio/wav' : /mp3|mpeg/i.test(spekoFormat) ? 'audio/mpeg' : contentType;
+      res.setHeader('Content-Type', hintedType);
+    }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Speakback-Text', encodeURIComponent(speech.slice(0, 500)));
-    res.send(Buffer.from(await response.arrayBuffer()));
+    res.send(audioBytes);
   } catch (err) { res.status(502).json({ error: `Could not reach Speko: ${err.message}` }); }
 });
 
