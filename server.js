@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -130,11 +131,31 @@ wss.on('connection', ws => {
     let msg;
     try { msg = JSON.parse(raw.toString()); } catch { return; }
     if (msg.type === 'start') {
-      const cli = msg.cli === 'claude' ? 'claude' : 'codex';
+      const isTmux = msg.cli === 'tmux';
+      const cli = isTmux ? 'tmux' : msg.cli === 'claude' ? 'claude' : 'codex';
+      const tmuxName = String(msg.tmuxName || 'speakback');
+      if (isTmux && !/^[A-Za-z0-9_-]{1,64}$/.test(tmuxName)) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Use a tmux session name with letters, numbers, underscores, or hyphens.' }));
+        return;
+      }
+      if (isTmux) {
+        const found = spawnSync('tmux', ['has-session', '-t', tmuxName], { encoding: 'utf8' });
+        if (found.error) {
+          ws.send(JSON.stringify({ type: 'error', message: 'tmux is not installed or could not be started. On macOS, install it with: brew install tmux' }));
+          return;
+        }
+        if (found.status !== 0) {
+          ws.send(JSON.stringify({ type: 'error', message: `No tmux session named “${tmuxName}”. In your Warp terminal, run: tmux new -A -s ${tmuxName} — then start Codex or Claude Code inside it.` }));
+          return;
+        }
+      }
       const id = crypto.randomUUID();
       try {
-        const proc = pty.spawn(cli, [], { name: 'xterm-256color', cols: 100, rows: 28, cwd: os.homedir(), env: { ...process.env, TERM: 'xterm-256color' } });
-        const session = { id, label: `${cli === 'codex' ? 'Codex' : 'Claude Code'} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, cli, proc, alive: true, buffer: '' };
+        const args = isTmux ? ['attach-session', '-t', tmuxName] : [];
+        const label = isTmux ? `Warp session · ${tmuxName}` : `${cli === 'codex' ? 'Codex' : 'Claude Code'} · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        const { TMUX: _tmux, ...baseEnv } = process.env;
+        const proc = pty.spawn(cli, args, { name: 'xterm-256color', cols: 100, rows: 28, cwd: os.homedir(), env: { ...baseEnv, TERM: 'xterm-256color' } });
+        const session = { id, label, cli, proc, alive: true, buffer: '' };
         sessions.set(id, session);
         proc.onData(data => { session.buffer = (session.buffer + data).slice(-200000); broadcast({ type: 'output', id, data }); });
         proc.onExit(({ exitCode }) => { session.alive = false; broadcast({ type: 'exit', id, exitCode }); });
