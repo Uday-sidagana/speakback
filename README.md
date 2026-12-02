@@ -4,6 +4,8 @@
 
 > **Demo video:** Coming soon.
 
+**Start here:** [Quick start](#run-it-locally) · [Mirror a Warp terminal](#mirror-your-warp-terminal) · [Try the demo flow](#try-a-quick-demo) · [How it works](#how-it-works)
+
 ## The idea
 
 Coding agents can return long answers while you're away from the screen or focused on something else. Speakback keeps the coding agent running on your own computer and adds a browser interface for listening and continuing the conversation. To mirror a terminal you already use in Warp, run it inside a shared `screen` session and attach Speakback to that same session.
@@ -43,7 +45,7 @@ Start Speakback:
 npm start
 ```
 
-Open **http://127.0.0.1:4173** and enter the pairing code printed in the terminal. Choose Codex or Claude Code to launch it. The CLI starts in your home directory; tell it which project folder to work in.
+Open **http://127.0.0.1:4173** and enter the pairing code printed in the terminal. Choose Codex or Claude Code to launch a fresh session. These direct launches start in your home directory; use the Warp + Screen workflow below to share a local terminal that starts in a specific project folder.
 
 ## Using Speakback
 
@@ -58,7 +60,7 @@ Open **http://127.0.0.1:4173** and enter the pairing code printed in the termina
 
 The browser cannot capture an arbitrary terminal process that is already running in Warp. GNU Screen provides a shared terminal session that both Warp and Speakback can attach to.
 
-1. In a Warp tab, start a named `tmux` session:
+1. In a Warp tab, start a named Screen session:
 
    ```bash
    screen -S speakback
