@@ -145,9 +145,11 @@ wss.on('connection', ws => {
           return;
         }
         const entries = `${found.stdout || ''}\n${found.stderr || ''}`.split(/\r?\n/);
-        const sessionExists = entries.some(line => new RegExp(`\\d+\\.${screenName}(?:\\s|$)`).test(line));
+        const names = entries.map(line => line.match(/\d+\.([A-Za-z0-9_-]+)(?:\s|$)/)?.[1]).filter(Boolean);
+        const sessionExists = names.includes(screenName);
         if (!sessionExists) {
-          ws.send(JSON.stringify({ type: 'error', message: `No screen session named “${screenName}”. In Warp, run: screen -S ${screenName} — then start Codex or Claude Code inside it.` }));
+          const hint = names.length ? ` Available session name${names.length > 1 ? 's' : ''}: ${names.join(', ')}.` : ` In Warp, run: screen -S ${screenName} — then start Codex or Claude Code inside it.`;
+          ws.send(JSON.stringify({ type: 'error', message: `No screen session named “${screenName}”.${hint}` }));
           return;
         }
       }

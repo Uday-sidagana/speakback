@@ -16,7 +16,7 @@ function connect(code) {
     if (msg.type === 'output') { if (msg.id === activeId) { term.write(msg.data); output = (output + msg.data).slice(-12000); updatePreview(); } }
     if (msg.type === 'snapshot' && msg.id === activeId) { output = msg.data; term.write(msg.data); updatePreview(); }
     if (msg.type === 'exit') { if (msg.id === activeId) document.querySelector('#cli-pill').textContent = 'EXITED'; }
-    if (msg.type === 'error') notify(msg.message);
+    if (msg.type === 'error') { document.querySelector('#start-overlay').classList.remove('hidden'); notify(msg.message); }
   };
   ws.onclose = () => { if(appView.classList.contains('hidden')){pairView.classList.remove('hidden');document.querySelector('#pair-error').textContent='Could not connect. Check the pairing code and that Speakback is still running.';}else notify('Connection closed. Refresh to reconnect.'); };
 }
